@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1-Minute Speaking Practice</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+        :root {
+            --primary: #2c3e50;
+            --accent: #2980b9;
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --text-main: #333333;
+            --border-color: #dcdde1;
+            --danger: #c0392b;
+            --success: #27ae60;
+            --record: #e74c3c;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 700px;
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+            border: 1px solid var(--border-color);
+            text-align: center;
+        }
+
+        h1 { 
+            color: var(--primary); 
+            margin-top: 0;
+            margin-bottom: 30px; 
+            font-weight: 700; 
+            font-size: 1.8rem;
+        }
+
+        .question-box {
+            background-color: #fdfbf7;
+            border: 2px dashed #bdc3c7;
+            padding: 30px;
+            border-radius: 8px;
+            min-height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+        
+        .question-text {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--primary);
+            line-height: 1.4;
+            margin: 0;
+        }
+
+        .timer-display {
+            font-size: 5rem;
+            font-weight: 700;
+            color: var(--primary);
+            font-variant-numeric: tabular-nums;
+            margin-bottom: 20px;
+            transition: color 0.3s;
+        }
+
+        .timer-warning { color: var(--danger); }
+        .time-up-text { font-size: 3rem; color: var(--danger); }
+        
+        #recording-status {
+            color: var(--record);
+            font-weight: 600;
+            margin-bottom: 20px;
+            display: none;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .action-row {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+        }
+
+        .btn {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1.05rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: 600;
+            transition: background 0.2s, transform 0.1s;
+        }
+        
+        .btn:hover:not(:disabled) { filter: brightness(1.1); }
+        .btn:active:not(:disabled) { transform: translateY(2px); }
+        .btn:disabled { 
+            background-color: #bdc3c7; 
+            cursor: not-allowed; 
+        }
+
+        .btn-success { background-color: var(--success); }
+        .btn-record { background-color: var(--record); }
+        .btn-secondary { background-color: #7f8c8d; }
+
+        #playback-area {
+            display: none;
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            margin-top: 20px;
+        }
+        #playback-area h3 { margin-top: 0; font-size: 1.2rem; color: var(--primary); }
+        audio { width: 100%; outline: none; margin-bottom: 15px; }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>1-Minute Speaking Challenge</h1>
+    
+    <div class="question-box" id="question-box">
+        <p class="question-text" id="question-display">Click "New Question" to begin!</p>
+    </div>
+
+    <div class="timer-display" id="timer-display">01:00</div>
+    <div id="recording-status">🔴 Recording in progress...</div>
+
+    <div class="action-row">
+        <button class="btn btn-secondary" id="new-q-btn" onclick="generateQuestion()">🎲 New Question</button>
+        <button class="btn btn-success" id="start-btn" onclick="startTimerOnly()" disabled>▶️ Start Timer</button>
+        <button class="btn btn-record" id="record-btn" onclick="startRecording()" disabled>🎙️ Record & Start</button>
+        <button class="btn btn-secondary" id="reset-btn" onclick="resetApp()">🔄 Reset</button>
+    </div>
+
+    <div id="playback-area">
+        <h3>Listen to your response:</h3>
+        <audio id="audio-playback" controls></audio>
+        <br>
+        <a id="download-link" style="display: none;"></a>
+        <button class="btn btn-success" id="download-btn" onclick="downloadAudio()">💾 Download Audio</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        "Do you think students should have more free time after school?",
+        "Have you ever stayed up late to finish homework?",
+        "Would you prefer online classes or face-to-face lessons?",
+        "Do you think exams are the best way to check learning?",
+        "Have you joined any school clubs or teams?",
+        "Should schools teach more life skills like cooking?",
+        "Do you get enough sleep before big tests?",
+        "Would you like longer school holidays?",
+        "Have you ever helped a classmate with their studies?",
+        "Do you think group projects are useful?",
+        "How do you usually spend your weekends?",
+        "Have you ever tried extreme sports like rock climbing?",
+        "Would you rather play video games or go outside?",
+        "Do you enjoy shopping at malls or markets?",
+        "Have you visited any local parks recently?",
+        "Would you like to learn a musical instrument?",
+        "Do you prefer watching movies at home or in cinemas?",
+        "Have you ever been camping with friends?",
+        "What’s your favourite way to relax after school?",
+        "Would you join a hiking group?",
+        "Do you spend too much time on your phone?",
+        "Have you ever shared a viral video online?",
+        "Would you trust AI to help with homework?",
+        "Do you think social media helps or harms teens?",
+        "Have you learned a new app skill recently?",
+        "Should schools limit phone use in class?",
+        "Would you prefer e-books or paper books?",
+        "Do you follow influencers for advice?",
+        "Have you experienced cyberbullying?",
+        "What gadget do you want next?",
+        "Are you excited about getting a part-time job?",
+        "Would you take a gap year after DSE?",
+        "Do you want to live in Hong Kong forever?",
+        "Should teens learn driving early?",
+        "Do you worry about the environment?",
+        "Would you volunteer for charity work?",
+        "Have you tried healthy eating trends?",
+        "What career interests you most?",
+        "Do young people today work harder than their parents did?",
+        "Have you ever felt pressured to work harder than you wanted?",
+        "Is it better to work long hours now or save energy for later life?",
+        "Should schools give awards for effort instead of results?",
+        "Have you ever won something you didn't deserve?",
+        "Do student awards motivate or just create competition?",
+        "Are awards fair if only a few people get them?",
+        "Do teenagers today have less free time than in the past?",
+        "Have you sacrificed sleep for social media or games?",
+        "Is it harder to balance study and hobbies now?",
+        "Should parents limit children's screen time more strictly?",
+        "Do you think stress levels are rising for secondary students?",
+        "Would you change your study habits if you could go back?",
+        "Is planning your career too early a good idea?",
+        "Have you made a big decision that affected your friends?",
+        "Do you worry more about the future than your parents did?",
+        "Should teens take risks like starting a small business?"
+    ];
+
+    let timeLeft = 60;
+    let timerInterval = null;
+    let isRunning = false;
+    
+    let mediaRecorder;
+    let audioChunks = [];
+    let isRecording = false;
+    let audioUrl = "";
+
+    const displayElement = document.getElementById('timer-display');
+    const startBtn = document.getElementById('start-btn');
+    const recordBtn = document.getElementById('record-btn');
+    const questionDisplay = document.getElementById('question-display');
+    const playbackArea = document.getElementById('playback-area');
+    const audioPlayback = document.getElementById('audio-playback');
+    const recordingStatus = document.getElementById('recording-status');
+    const downloadLink = document.getElementById('download-link');
+
+    function generateQuestion() {
+        const randomIndex = Math.floor(Math.random() * questions.length);
+        questionDisplay.innerText = questions[randomIndex];
+        resetApp(); 
+        startBtn.disabled = false; 
+        recordBtn.disabled = false;
+    }
+
+    function startTimerOnly() {
+        if (isRunning) return;
+        disableActionButtons();
+        runTimerLogic();
+    }
+
+    async function startRecording() {
+        if (isRunning) return;
+
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            mediaRecorder = new MediaRecorder(stream);
+            
+            mediaRecorder.ondataavailable = event => {
+                if (event.data.size > 0) {
+                    audioChunks.push(event.data);
+                }
+            };
+
+            mediaRecorder.onstop = () => {
+                const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                audioUrl = URL.createObjectURL(audioBlob);
+                audioPlayback.src = audioUrl;
+                playbackArea.style.display = 'block';
+                
+                stream.getTracks().forEach(track => track.stop());
+            };
+
+            audioChunks = [];
+            mediaRecorder.start();
+            isRecording = true;
+            recordingStatus.style.display = 'block';
+            
+            disableActionButtons();
+            runTimerLogic();
+
+        } catch (err) {
+            console.error("Error accessing microphone:", err);
+            alert("Microphone access was denied. Please ensure you allow microphone permissions in your browser.");
+        }
+    }
+
+    function runTimerLogic() {
+        isRunning = true;
+        displayElement.classList.remove('time-up-text');
+        
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            updateDisplay();
+
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                finishSession();
+            }
+        }, 1000);
+    }
+
+    function finishSession() {
+        isRunning = false;
+        displayElement.innerText = "Time's Up!";
+        displayElement.classList.add('time-up-text');
+        displayElement.classList.remove('timer-warning');
+        
+        if (isRecording && mediaRecorder && mediaRecorder.state !== "inactive") {
+            mediaRecorder.stop();
+            isRecording = false;
+            recordingStatus.style.display = 'none';
+        }
+    }
+
+    function resetApp() {
+        clearInterval(timerInterval);
+        
+        if (isRecording && mediaRecorder && mediaRecorder.state !== "inactive") {
+            mediaRecorder.stop();
+        }
+        
+        isRunning = false;
+        isRecording = false;
+        timeLeft = 60;
+        audioChunks = [];
+        
+        recordingStatus.style.display = 'none';
+        playbackArea.style.display = 'none';
+        audioPlayback.src = "";
+        
+        updateDisplay();
+        displayElement.classList.remove('time-up-text');
+        
+        if (questionDisplay.innerText !== 'Click "New Question" to begin!') {
+            startBtn.disabled = false;
+            recordBtn.disabled = false;
+        }
+    }
+
+    function updateDisplay() {
+        if (timeLeft <= 0) return;
+
+        let minutes = Math.floor(timeLeft / 60);
+        let seconds = timeLeft % 60;
+        
+        let formattedTime = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        displayElement.innerText = formattedTime;
+
+        if (timeLeft <= 10) {
+            displayElement.classList.add('timer-warning');
+        } else {
+            displayElement.classList.remove('timer-warning');
+        }
+    }
+
+    function disableActionButtons() {
+        startBtn.disabled = true;
+        recordBtn.disabled = true;
+    }
+
+    function downloadAudio() {
+        if (!audioUrl) return;
+        const now = new Date();
+        const dateString = now.toISOString().split('T')[0];
+        downloadLink.href = audioUrl;
+        downloadLink.download = `Speaking_Practice_${dateString}.webm`;
+        downloadLink.click();
+    }
+</script>
+
+</body>
+</html>
